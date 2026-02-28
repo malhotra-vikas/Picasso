@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Picasso</title>
+  <link rel="stylesheet" href="./styles/variables.css" />
+  <link rel="stylesheet" href="./popup.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Auth View -->
+    <div id="auth-view" class="view hidden">
+      <div class="logo-section">
+        <h1 class="logo">Picasso</h1>
+        <p class="tagline">Website evaluation made simple</p>
+      </div>
+      <div class="auth-form">
+        <input type="email" id="email-input" placeholder="Email" />
+        <input type="password" id="password-input" placeholder="Password" />
+        <button id="login-btn" class="btn btn-primary">Log In</button>
+        <button id="signup-btn" class="btn btn-secondary">Sign Up</button>
+      </div>
+    </div>
+
+    <!-- Main View -->
+    <div id="main-view" class="view hidden">
+      <header class="header">
+        <h1 class="logo-sm">Picasso</h1>
+        <div class="header-actions">
+          <button id="history-btn" class="btn-icon" title="History">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 3.5a.5.5 0 0 0-1 0V8a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 7.71V3.5z"/>
+              <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
+            </svg>
+          </button>
+          <button id="settings-btn" class="btn-icon" title="Settings">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z"/>
+              <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.116l.094-.318z"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scoring model selector -->
+      <div class="model-selector">
+        <button class="model-tab active" data-model="heuristic">Rule-Based</button>
+        <button class="model-tab" data-model="ai_dom">AI + DOM</button>
+      </div>
+
+      <!-- Evaluate button -->
+      <button id="evaluate-btn" class="btn btn-primary btn-evaluate">
+        Evaluate This Page
+      </button>
+
+      <!-- Loading state -->
+      <div id="loading" class="hidden">
+        <div class="spinner"></div>
+        <p class="loading-text">Analyzing website...</p>
+      </div>
+
+      <!-- Score display -->
+      <div id="scores" class="hidden">
+        <div class="overall-score">
+          <div class="score-ring" id="overall-ring">
+            <span class="score-value" id="overall-value">--</span>
+          </div>
+          <span class="score-label">Overall</span>
+        </div>
+
+        <div class="dimension-cards">
+          <div class="dimension-card" id="design-card">
+            <div class="dimension-header">
+              <span class="dimension-name">Design</span>
+              <span class="dimension-score" id="design-score">--</span>
+            </div>
+            <div class="sub-scores" id="design-subs"></div>
+          </div>
+
+          <div class="dimension-card" id="conversion-card">
+            <div class="dimension-header">
+              <span class="dimension-name">Conversion</span>
+              <span class="dimension-score" id="conversion-score">--</span>
+            </div>
+            <div class="sub-scores" id="conversion-subs"></div>
+          </div>
+
+          <div class="dimension-card" id="engagement-card">
+            <div class="dimension-header">
+              <span class="dimension-name">Engagement</span>
+              <span class="dimension-score" id="engagement-score">--</span>
+            </div>
+            <div class="sub-scores" id="engagement-subs"></div>
+          </div>
+        </div>
+
+        <!-- Strengths & Improvements -->
+        <div id="feedback" class="feedback-section">
+          <div class="feedback-group">
+            <h3 class="feedback-title strengths-title">Strengths</h3>
+            <ul id="strengths-list"></ul>
+          </div>
+          <div class="feedback-group">
+            <h3 class="feedback-title improvements-title">Improvements</h3>
+            <ul id="improvements-list"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings View -->
+    <div id="settings-view" class="view hidden">
+      <header class="header">
+        <button id="back-btn" class="btn-icon">&#8592;</button>
+        <h2>Settings</h2>
+      </header>
+      <div class="settings-content">
+        <div class="setting-row">
+          <span>Plan</span>
+          <span id="current-tier" class="tier-badge">Free</span>
+        </div>
+        <div class="setting-row">
+          <span>Evaluations this month</span>
+          <span id="usage-count">0 / 3</span>
+        </div>
+        <button id="upgrade-btn" class="btn btn-primary">Upgrade Plan</button>
+        <button id="logout-btn" class="btn btn-danger">Log Out</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./popup.ts"></script>
+</body>
+</html>

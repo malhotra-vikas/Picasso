@@ -1,0 +1,20 @@
+{
+  "name": "@picasso/ai-scorer",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@picasso/shared": "*",
+    "@picasso/heuristics": "*",
+    "@anthropic-ai/sdk": "^0.39.0",
+    "openai": "^4.80.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}
