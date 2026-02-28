@@ -13,24 +13,17 @@ export interface EvaluateResponse {
   id: string;
   url: string;
   scoringModel: ScoringModel;
-  overall: number;
-  design: {
+  finalScore: number;
+  rating: string;
+  criteria: Record<string, {
+    label: string;
     score: number;
-    subScores: Record<string, { score: number; explanation: string }>;
-    explanation: string;
-  };
-  conversion: {
-    score: number;
-    subScores: Record<string, { score: number; explanation: string }>;
-    explanation: string;
-  };
-  engagement: {
-    score: number;
-    subScores: Record<string, { score: number; explanation: string }>;
-    explanation: string;
-  };
-  strengths: string[];
-  improvements: string[];
+    subSignals: { key: string; label: string; score: number; weight: number; explanation: string }[];
+    keySignal: string;
+  }>;
+  topStrengths: string[];
+  topImprovements: string[];
+  verdict: string;
   metadata: {
     processingTimeMs: number;
     aiProvider: string | null;

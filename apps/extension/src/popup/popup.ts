@@ -40,11 +40,6 @@ document.querySelectorAll('.model-tab').forEach((tab) => {
   });
 });
 
-// Dimension card expand/collapse
-document.querySelectorAll('.dimension-card').forEach((card) => {
-  card.addEventListener('click', () => card.classList.toggle('expanded'));
-});
-
 // Auth handlers
 loginBtn.addEventListener('click', async () => {
   try {
@@ -79,7 +74,6 @@ evaluateBtn.addEventListener('click', async () => {
   scoresEl.classList.add('hidden');
 
   try {
-    // Request evaluation from background script
     const response = await chrome.runtime.sendMessage({
       type: 'EVALUATE',
       scoringModel: currentModel,
@@ -101,50 +95,63 @@ evaluateBtn.addEventListener('click', async () => {
 function renderScores(result: EvaluateResponse) {
   scoresEl.classList.remove('hidden');
 
-  // Overall
-  document.getElementById('overall-value')!.textContent = result.overall.toFixed(1);
-  colorizeRing(document.getElementById('overall-ring')!, result.overall);
+  // Final score + rating
+  document.getElementById('overall-value')!.textContent = result.finalScore.toFixed(1);
+  document.getElementById('overall-rating')!.textContent = result.rating;
+  colorizeRing(document.getElementById('overall-ring')!, result.finalScore);
 
-  // Dimensions
-  renderDimension('design', result.design);
-  renderDimension('conversion', result.conversion);
-  renderDimension('engagement', result.engagement);
+  // Verdict
+  document.getElementById('verdict-text')!.textContent = result.verdict;
+
+  // Criteria cards
+  const container = document.getElementById('criteria-container')!;
+  container.innerHTML = '';
+
+  for (const [criterionKey, criterion] of Object.entries(result.criteria)) {
+    const card = document.createElement('div');
+    card.className = 'criterion-card';
+    card.addEventListener('click', () => card.classList.toggle('expanded'));
+
+    const scoreStr = criterion.score.toFixed(1);
+    const color = scoreColor(criterion.score);
+
+    let subsHTML = '';
+    for (const sub of criterion.subSignals) {
+      subsHTML += `
+        <div class="sub-score-row" title="${escapeHTML(sub.explanation)}">
+          <span class="sub-score-name">${escapeHTML(sub.label)}</span>
+          <div class="sub-score-bar">
+            <div class="sub-score-fill" style="width: ${sub.score * 10}%; background: ${scoreColor(sub.score)}"></div>
+          </div>
+          <span class="sub-score-value">${sub.score.toFixed(1)}</span>
+        </div>
+      `;
+    }
+
+    card.innerHTML = `
+      <div class="criterion-header">
+        <span class="criterion-name">${escapeHTML(criterion.label)}</span>
+        <span class="criterion-score" style="color: ${color}">${scoreStr}</span>
+      </div>
+      <div class="sub-scores">${subsHTML}</div>
+    `;
+
+    container.appendChild(card);
+  }
 
   // Strengths
   const strengthsList = document.getElementById('strengths-list')!;
-  strengthsList.innerHTML = result.strengths.map((s) => `<li>${s}</li>`).join('');
+  strengthsList.innerHTML = result.topStrengths.map(s => `<li>${escapeHTML(s)}</li>`).join('');
 
   // Improvements
   const improvementsList = document.getElementById('improvements-list')!;
-  improvementsList.innerHTML = result.improvements.map((i) => `<li>${i}</li>`).join('');
+  improvementsList.innerHTML = result.topImprovements.map(i => `<li>${escapeHTML(i)}</li>`).join('');
 }
 
-function renderDimension(
-  name: string,
-  dim: { score: number; subScores: Record<string, { score: number; explanation: string }> }
-) {
-  document.getElementById(`${name}-score`)!.textContent = dim.score.toFixed(1);
-
-  const subsContainer = document.getElementById(`${name}-subs`)!;
-  subsContainer.innerHTML = '';
-
-  for (const [subName, sub] of Object.entries(dim.subScores)) {
-    const row = document.createElement('div');
-    row.className = 'sub-score-row';
-    row.innerHTML = `
-      <span class="sub-score-name">${formatSubScoreName(subName)}</span>
-      <div class="sub-score-bar">
-        <div class="sub-score-fill" style="width: ${sub.score * 10}%; background: ${scoreColor(sub.score)}"></div>
-      </div>
-      <span class="sub-score-value">${sub.score.toFixed(1)}</span>
-    `;
-    row.title = sub.explanation;
-    subsContainer.appendChild(row);
-  }
-}
-
-function formatSubScoreName(name: string): string {
-  return name.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase());
+function escapeHTML(str: string): string {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
 }
 
 function scoreColor(score: number): string {

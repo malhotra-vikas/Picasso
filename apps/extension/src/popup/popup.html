@@ -13,7 +13,7 @@
     <div id="auth-view" class="view hidden">
       <div class="logo-section">
         <h1 class="logo">Picasso</h1>
-        <p class="tagline">Website evaluation made simple</p>
+        <p class="tagline">Website visual rating</p>
       </div>
       <div class="auth-form">
         <input type="email" id="email-input" placeholder="Email" />
@@ -62,38 +62,17 @@
 
       <!-- Score display -->
       <div id="scores" class="hidden">
+        <!-- Final score + verdict -->
         <div class="overall-score">
           <div class="score-ring" id="overall-ring">
             <span class="score-value" id="overall-value">--</span>
           </div>
-          <span class="score-label">Overall</span>
+          <span class="score-label" id="overall-rating">--</span>
         </div>
+        <p class="verdict" id="verdict-text"></p>
 
-        <div class="dimension-cards">
-          <div class="dimension-card" id="design-card">
-            <div class="dimension-header">
-              <span class="dimension-name">Design</span>
-              <span class="dimension-score" id="design-score">--</span>
-            </div>
-            <div class="sub-scores" id="design-subs"></div>
-          </div>
-
-          <div class="dimension-card" id="conversion-card">
-            <div class="dimension-header">
-              <span class="dimension-name">Conversion</span>
-              <span class="dimension-score" id="conversion-score">--</span>
-            </div>
-            <div class="sub-scores" id="conversion-subs"></div>
-          </div>
-
-          <div class="dimension-card" id="engagement-card">
-            <div class="dimension-header">
-              <span class="dimension-name">Engagement</span>
-              <span class="dimension-score" id="engagement-score">--</span>
-            </div>
-            <div class="sub-scores" id="engagement-subs"></div>
-          </div>
-        </div>
+        <!-- 10 Criteria cards (dynamically generated) -->
+        <div class="criteria-cards" id="criteria-container"></div>
 
         <!-- Strengths & Improvements -->
         <div id="feedback" class="feedback-section">

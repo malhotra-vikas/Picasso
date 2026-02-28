@@ -56,7 +56,7 @@ CREATE INDEX idx_subscriptions_user ON public.subscriptions(user_id);
 CREATE INDEX idx_subscriptions_stripe ON public.subscriptions(stripe_subscription_id);
 
 -- ============================================================
--- EVALUATIONS
+-- EVALUATIONS (10-criteria scoring system)
 -- ============================================================
 CREATE TABLE public.evaluations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -66,24 +66,21 @@ CREATE TABLE public.evaluations (
 
   scoring_model TEXT NOT NULL CHECK (scoring_model IN ('ai_dom', 'heuristic')),
 
-  design_score NUMERIC(3,1) NOT NULL CHECK (design_score BETWEEN 1 AND 10),
-  conversion_score NUMERIC(3,1) NOT NULL CHECK (conversion_score BETWEEN 1 AND 10),
-  engagement_score NUMERIC(3,1) NOT NULL CHECK (engagement_score BETWEEN 1 AND 10),
-  overall_score NUMERIC(3,1) NOT NULL CHECK (overall_score BETWEEN 1 AND 10),
+  final_score NUMERIC(3,1) NOT NULL CHECK (final_score BETWEEN 0 AND 10),
+  rating TEXT NOT NULL,
 
-  design_breakdown JSONB NOT NULL,
-  conversion_breakdown JSONB NOT NULL,
-  engagement_breakdown JSONB NOT NULL,
+  -- 10 criteria scores stored as JSONB (Record<Criterion, CriterionScore>)
+  criteria JSONB NOT NULL,
 
+  -- Raw page metrics (for re-evaluation)
   page_metrics JSONB NOT NULL,
 
-  design_explanation TEXT,
-  conversion_explanation TEXT,
-  engagement_explanation TEXT,
+  -- Summary fields
+  top_strengths JSONB NOT NULL DEFAULT '[]',
+  top_improvements JSONB NOT NULL DEFAULT '[]',
+  verdict TEXT,
 
-  strengths JSONB NOT NULL DEFAULT '[]',
-  improvements JSONB NOT NULL DEFAULT '[]',
-
+  -- Metadata
   screenshot_url TEXT,
   viewport_width INTEGER,
   viewport_height INTEGER,

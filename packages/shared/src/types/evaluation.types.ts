@@ -1,18 +1,22 @@
-export type ScoringModel = 'ai_dom' | 'heuristic';
-export type Dimension = 'design' | 'conversion' | 'engagement';
+import type { Criterion } from '../constants/scoring.constants.js';
 
-export interface SubScore {
-  name: string;
-  score: number; // 1-10
+export type ScoringModel = 'ai_dom' | 'heuristic';
+
+export interface SubSignalScore {
+  key: string;
+  label: string;
+  score: number; // 0-10
+  weight: number;
   explanation: string;
   evidence?: Record<string, unknown>;
 }
 
-export interface DimensionScore {
-  dimension: Dimension;
-  score: number; // 1-10, computed from sub-scores
-  subScores: SubScore[];
-  explanation: string;
+export interface CriterionScore {
+  criterion: Criterion;
+  label: string;
+  score: number; // 0-10, weighted average of sub-signals
+  subSignals: SubSignalScore[];
+  keySignal: string; // the "Key Signal" insight from the rubric
 }
 
 export interface EvaluationResult {
@@ -20,14 +24,12 @@ export interface EvaluationResult {
   url: string;
   domain: string;
   scoringModel: ScoringModel;
-  overall: number; // average of 3 dimension scores
-  dimensions: {
-    design: DimensionScore;
-    conversion: DimensionScore;
-    engagement: DimensionScore;
-  };
-  strengths: string[];
-  improvements: string[];
+  finalScore: number; // average of all 10 criterion scores
+  rating: string; // "World-Class", "Excellent", etc.
+  criteria: Record<Criterion, CriterionScore>;
+  topStrengths: string[]; // top 3
+  topImprovements: string[]; // top 3
+  verdict: string; // one-line summary
   metadata: EvaluationMetadata;
 }
 
@@ -41,7 +43,5 @@ export interface EvaluationMetadata {
 }
 
 export interface AnchorScores {
-  design: Record<string, number>;
-  conversion: Record<string, number>;
-  engagement: Record<string, number>;
+  [criterion: string]: Record<string, number>;
 }

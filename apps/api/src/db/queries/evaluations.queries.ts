@@ -9,19 +9,13 @@ export async function insertEvaluation(userId: string, result: EvaluationResult,
       url: result.url,
       domain: result.domain,
       scoring_model: result.scoringModel,
-      design_score: result.dimensions.design.score,
-      conversion_score: result.dimensions.conversion.score,
-      engagement_score: result.dimensions.engagement.score,
-      overall_score: result.overall,
-      design_breakdown: result.dimensions.design.subScores,
-      conversion_breakdown: result.dimensions.conversion.subScores,
-      engagement_breakdown: result.dimensions.engagement.subScores,
+      final_score: result.finalScore,
+      rating: result.rating,
+      criteria: result.criteria,
       page_metrics: metrics,
-      design_explanation: result.dimensions.design.explanation,
-      conversion_explanation: result.dimensions.conversion.explanation,
-      engagement_explanation: result.dimensions.engagement.explanation,
-      strengths: result.strengths,
-      improvements: result.improvements,
+      top_strengths: result.topStrengths,
+      top_improvements: result.topImprovements,
+      verdict: result.verdict,
       viewport_width: result.metadata.viewportWidth,
       viewport_height: result.metadata.viewportHeight,
       ai_provider: result.metadata.aiProvider,
@@ -53,7 +47,7 @@ export async function listEvaluations(userId: string, page: number, pageSize: nu
 
   const { data, error, count } = await supabaseAdmin
     .from('evaluations')
-    .select('id, url, domain, scoring_model, overall_score, design_score, conversion_score, engagement_score, created_at', { count: 'exact' })
+    .select('id, url, domain, scoring_model, final_score, rating, verdict, created_at', { count: 'exact' })
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .range(from, to);

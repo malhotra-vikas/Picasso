@@ -1,7 +1,13 @@
-import { collectDesignMetrics } from './design-metrics.js';
-import { collectConversionMetrics } from './conversion-metrics.js';
-import { collectEngagementMetrics } from './engagement-metrics.js';
 import type { PageMetrics } from '@picasso/shared';
+import { collectVisualHierarchy } from './collect-visual-hierarchy.js';
+import { collectTypography } from './collect-typography.js';
+import { collectColor } from './collect-color.js';
+import { collectSpacing } from './collect-spacing.js';
+import { collectConsistency } from './collect-consistency.js';
+import { collectMotion } from './collect-motion.js';
+import { collectImagery } from './collect-imagery.js';
+import { collectResponsiveness } from './collect-responsiveness.js';
+import { collectPolish } from './collect-polish.js';
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'COLLECT_METRICS') {
@@ -11,8 +17,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 });
 
 function collectAllMetrics(): PageMetrics {
-  const dom = collectDOMBasics();
-
   return {
     url: window.location.href,
     title: document.title,
@@ -21,10 +25,16 @@ function collectAllMetrics(): PageMetrics {
       height: window.innerHeight,
       devicePixelRatio: window.devicePixelRatio,
     },
-    dom,
-    design: collectDesignMetrics(),
-    conversion: collectConversionMetrics(),
-    engagement: collectEngagementMetrics(),
+    dom: collectDOMBasics(),
+    visualHierarchy: collectVisualHierarchy(),
+    typography: collectTypography(),
+    color: collectColor(),
+    spacing: collectSpacing(),
+    consistency: collectConsistency(),
+    motion: collectMotion(),
+    imagery: collectImagery(),
+    responsiveness: collectResponsiveness(),
+    polish: collectPolish(),
   };
 }
 
@@ -36,7 +46,9 @@ function collectDOMBasics() {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) textNodes++;
 
-  allElements.forEach((el) => {
+  // Sample depth calculation (limit to avoid perf issues)
+  const sample = Array.from(allElements).slice(0, 200);
+  sample.forEach(el => {
     let depth = 0;
     let node: Element | null = el;
     while (node) {

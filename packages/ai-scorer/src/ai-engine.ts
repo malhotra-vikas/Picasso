@@ -1,24 +1,21 @@
 import type {
   PageMetrics,
   AnchorScores,
-  SubScore,
-  DimensionScore,
+  CriterionScore,
+  SubSignalScore,
   EvaluationResult,
-  Dimension,
+  Criterion,
 } from '@picasso/shared';
 import {
-  DESIGN_WEIGHTS,
-  CONVERSION_WEIGHTS,
-  ENGAGEMENT_WEIGHTS,
-  weightedAverage,
+  CRITERIA,
+  CRITERION_LABELS,
+  CRITERION_SIGNALS,
   average,
+  getScoreRating,
 } from '@picasso/shared';
 import type { AIProvider } from './providers/provider.interface.js';
-import { buildDesignPrompt } from './prompts/design.prompt.js';
-import { buildConversionPrompt } from './prompts/conversion.prompt.js';
-import { buildEngagementPrompt } from './prompts/engagement.prompt.js';
+import { buildCriterionPrompt } from './prompts/criterion.prompt.js';
 import { parseAIResponse } from './parsers/response-parser.js';
-import type { AIDimensionResult } from './parsers/response-parser.js';
 
 export class AIEngine {
   constructor(private provider: AIProvider) {}
@@ -31,44 +28,59 @@ export class AIEngine {
     const startTime = Date.now();
     const domain = extractDomain(metrics.url);
 
-    // Run all 3 dimension analyses in parallel
-    const [designResult, conversionResult, engagementResult] = await Promise.all([
-      this.scoreDimension('design', screenshotBase64, buildDesignPrompt(anchorScores, metrics), anchorScores.design),
-      this.scoreDimension('conversion', screenshotBase64, buildConversionPrompt(anchorScores, metrics), anchorScores.conversion),
-      this.scoreDimension('engagement', screenshotBase64, buildEngagementPrompt(anchorScores, metrics), anchorScores.engagement),
-    ]);
+    // Score all 10 criteria in parallel (batched in groups of 3 to avoid rate limits)
+    const criteriaScores: CriterionScore[] = [];
 
-    const design = this.buildDimensionScore('design', designResult, DESIGN_WEIGHTS);
-    const conversion = this.buildDimensionScore('conversion', conversionResult, CONVERSION_WEIGHTS);
-    const engagement = this.buildDimensionScore('engagement', engagementResult, ENGAGEMENT_WEIGHTS);
+    for (let i = 0; i < CRITERIA.length; i += 3) {
+      const batch = CRITERIA.slice(i, i + 3);
+      const results = await Promise.all(
+        batch.map(criterion =>
+          this.scoreCriterion(criterion, screenshotBase64, metrics, anchorScores[criterion] ?? {})
+        )
+      );
+      criteriaScores.push(...results);
+    }
 
-    const overall = average([design.score, conversion.score, engagement.score]);
+    const criteriaRecord = Object.fromEntries(
+      criteriaScores.map(c => [c.criterion, c])
+    ) as Record<Criterion, CriterionScore>;
 
-    const strengths = [
-      ...designResult.strengths,
-      ...conversionResult.strengths,
-      ...engagementResult.strengths,
-    ].slice(0, 5);
+    const finalScore = average(criteriaScores.map(c => c.score));
+    const rating = getScoreRating(finalScore);
 
-    const improvements = [
-      ...designResult.improvements,
-      ...conversionResult.improvements,
-      ...engagementResult.improvements,
-    ].slice(0, 5);
+    const allSubSignals = criteriaScores.flatMap(c => c.subSignals);
+
+    const topStrengths = allSubSignals
+      .filter(s => s.score >= 8)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map(s => `${s.label}: ${s.explanation}`);
+
+    const topImprovements = allSubSignals
+      .filter(s => s.score <= 5)
+      .sort((a, b) => a.score - b.score)
+      .slice(0, 3)
+      .map(s => `${s.label}: ${s.explanation}`);
+
+    const strongCount = criteriaScores.filter(c => c.score >= 8).length;
+    const weakCount = criteriaScores.filter(c => c.score < 6).length;
+    const verdict = `${rating} — ${strongCount} criteria excel${weakCount > 0 ? `, ${weakCount} need work` : ''}. Final: ${finalScore.toFixed(1)}/10.`;
 
     return {
       id: '',
       url: metrics.url,
       domain,
       scoringModel: 'ai_dom',
-      overall,
-      dimensions: { design, conversion, engagement },
-      strengths,
-      improvements,
+      finalScore,
+      rating,
+      criteria: criteriaRecord,
+      topStrengths,
+      topImprovements,
+      verdict,
       metadata: {
         processingTimeMs: Date.now() - startTime,
         aiProvider: this.provider.name,
-        aiModel: '', // set from response
+        aiModel: '',
         viewportWidth: metrics.viewport.width,
         viewportHeight: metrics.viewport.height,
         timestamp: new Date().toISOString(),
@@ -76,40 +88,36 @@ export class AIEngine {
     };
   }
 
-  private async scoreDimension(
-    _dimension: string,
+  private async scoreCriterion(
+    criterion: Criterion,
     screenshotBase64: string,
-    prompt: string,
+    metrics: PageMetrics,
     anchors: Record<string, number>
-  ): Promise<AIDimensionResult> {
+  ): Promise<CriterionScore> {
+    const prompt = buildCriterionPrompt(criterion, anchors, metrics);
     const response = await this.provider.analyze({ screenshotBase64, prompt });
-    return parseAIResponse(response.content, anchors);
-  }
+    const parsed = parseAIResponse(response.content, anchors);
 
-  private buildDimensionScore(
-    dimension: Dimension,
-    result: AIDimensionResult,
-    weights: Record<string, number>
-  ): DimensionScore {
-    const subScores: SubScore[] = Object.entries(result.subScores).map(([name, sub]) => ({
-      name,
-      score: sub.score,
-      explanation: sub.justification,
-    }));
+    const signals = CRITERION_SIGNALS[criterion];
+    const subSignals: SubSignalScore[] = signals.map(signal => {
+      const aiSub = parsed.subScores[signal.key];
+      return {
+        key: signal.key,
+        label: signal.label,
+        score: aiSub?.score ?? anchors[signal.key] ?? 5,
+        weight: signal.weight,
+        explanation: aiSub?.justification ?? 'No AI assessment available.',
+      };
+    });
 
-    const weightEntries = Object.values(weights);
-    const score = weightedAverage(
-      subScores.map((s, i) => ({
-        value: s.score,
-        weight: weightEntries[i] ?? 0.2,
-      }))
-    );
+    const score = subSignals.reduce((sum, s) => sum + s.score * s.weight, 0);
 
     return {
-      dimension,
+      criterion,
+      label: CRITERION_LABELS[criterion],
       score,
-      subScores,
-      explanation: result.overallImpression,
+      subSignals,
+      keySignal: parsed.overallImpression || signals[0]?.benchmark || '',
     };
   }
 }
